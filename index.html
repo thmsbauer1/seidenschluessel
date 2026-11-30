@@ -249,8 +249,11 @@ canvas.schnee { position: absolute; inset: 0; width: 100%; height: 100%; pointer
   .tueren { gap: 14px; }
   .tuer .nr { font-size: 44px; }
   .seitenkopf { padding: 16px 28px; }
-  .layout { display: grid; grid-template-columns: 1.15fr 1fr; gap: 32px; padding: 0 28px; align-items: start; }
-  .bildspalte { position: sticky; top: 20px; }
+  .layout { display: block; max-width: 880px; margin: 0 auto; padding: 4px 28px 0; }
+  .textspalte .text { max-width: none; }
+  .layout::after { content: ""; display: block; clear: both; }
+  .bildspalte { float: left; width: 50%; margin: 6px 28px 12px 0; }
+  .textspalte .karte, .textspalte #ergebnis, .textspalte #familie-karte { clear: both; }
   .bildrahmen { margin: 0; padding: 10px; }
   .text { padding: 0; }
   .text h2 { font-size: 38px; }
@@ -259,8 +262,7 @@ canvas.schnee { position: absolute; inset: 0; width: 100%; height: 100%; pointer
   body .leiste { max-width: 1180px; }
 }
 @media (min-width: 760px) and (orientation: portrait) {
-  .layout { grid-template-columns: 1fr; }
-  .bildspalte { position: static; }
+  .bildspalte { width: 50%; }
 }
 
 /* Ermittlungsakte (Kalender) */
@@ -304,9 +306,26 @@ canvas.schnee { position: absolute; inset: 0; width: 100%; height: 100%; pointer
 .tuer .datum { font-family: var(--font-maschine); }
 .tuer.zu { background: #f1ead9; opacity: .75; }
 .tuer.offen { border-color: var(--gold); }
-.tuer.heute { transform: translateY(-3px); }
-.tuer.heute::before { content: ""; position: absolute; top: 4px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #e06a55, #a8392a 60%, #6e2219); box-shadow: 0 2px 3px rgba(0,0,0,.45); z-index: 2; }
+.tuer { overflow: visible; transform: rotate(var(--rot, 0deg));
+  background-color: #fffdf6;
+  background-image: linear-gradient(transparent 26%, rgba(168,57,42,.35) 26%, rgba(168,57,42,.35) calc(26% + 1px), transparent calc(26% + 1px)),
+    repeating-linear-gradient(transparent 0 15px, rgba(110,140,170,.18) 15px 16px); }
+.tuer.zu { background-color: #f3ecdc; }
+.tuer.heute { transform: rotate(0deg) translateY(-4px) scale(1.04); z-index: 1; }
+.tuer .bildchen { border-radius: 2px; }
+.wasserzeichen { position: absolute; top: 7%; right: 7%; width: 30%; color: rgba(110,85,50,.32); pointer-events: none; }
+.wasserzeichen svg { display: block; width: 100%; height: auto; }
+.tuer .nr, .tuer .kartei-nr, .tuer .datum { position: relative; }
+.tuer .offen-text { color: var(--rost); text-transform: uppercase; letter-spacing: .08em; font-size: 10px; }
+.halt { position: absolute; z-index: 3; pointer-events: none; }
+.halt.tesa { top: -9px; left: 50%; width: 46%; height: 18px; margin-left: -23%; transform: rotate(calc(var(--rot, 0deg) * -2));
+  background: rgba(238,228,196,.72); border-left: 1px dashed rgba(160,140,100,.35); border-right: 1px dashed rgba(160,140,100,.35);
+  box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.halt.zwecke, .halt.nadel { top: -6px; left: 50%; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f4e2a8, #c99a3f 55%, #7a5a1c); box-shadow: 1px 2px 3px rgba(0,0,0,.4); }
+.halt.nadel { width: 17px; height: 17px; background: radial-gradient(circle at 35% 35%, #ff8a73, #a8392a 55%, #5e1a12); }
+.tueren { row-gap: 20px; padding-top: 6px; }
+
 .tuer.geloest .kartei-nr { position: relative; color: #fff7ea; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
 .tuer .stempel { width: auto; height: auto; left: 50%; right: auto; bottom: 8px; transform: translateX(-50%) rotate(-12deg); border-radius: 3px;
   padding: 1px 5px; background: rgba(255,253,246,.85); color: var(--rost); border: 2px solid var(--rost); font-family: var(--font-maschine); font-size: 11px; letter-spacing: .08em; box-shadow: none; }
@@ -937,6 +956,15 @@ function ziffernHtml() {
   return `<div class="schloss"><span class="label">Zahlenschloss:</span><div class="ziffern">${z.map(v => `<span class="ziffer ${v === null ? "leer" : ""}">${v === null ? "?" : v}</span>`).join("")}</div></div>`;
 }
 
+/* Blasse Zeichen auf den Karteikarten, je Teil der Geschichte */
+const WOCHEN_ZEICHEN = {
+  1: `<svg viewBox="-20 -20 40 40"><circle cx="-8" cy="0" r="7" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M-1 0 H16 M10 0 V6 M14 0 V5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>`,
+  2: `<svg viewBox="-20 -20 40 40"><path d="M-10 -14 H10 M-10 14 H10 M-7 -14 C-3 -6 -3 6 -7 14 M7 -14 C3 -6 3 6 7 14 M-5 -8 H5 M-4 -3 H4 M-4 2 H4 M-5 7 H5" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
+  3: `<svg viewBox="-20 -20 40 40"><path d="M-12 15 V-8 h4 v-5 h5 v5 h6 v-5 h5 v5 h4 V15 Z M-3 15 V7 h6 v8" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>`,
+  4: `<svg viewBox="-20 -20 40 40"><path d="M-13 10 Q-14 -12 0 -13 Q14 -12 13 10 Z M-13 2 H13 M0 -13 V-18 M-6 10 V16 M6 10 V16" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>`,
+  5: `<svg viewBox="-20 -20 40 40"><path d="M-15 -2 H15 V13 H-15 Z M-15 -2 Q0 -16 15 -2 M-3 3 h6 v5 h-6 Z" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>`
+};
+
 /* ===== Kalender ===== */
 function zeigeKalender() {
   const h = heutigeTuer();
@@ -982,10 +1010,13 @@ function zeigeKalender() {
     for (let n = (w.nr - 1) * 6 + 1; n <= Math.min(w.nr * 6, TUEREN.length); n++) {
       const offen = istOffen(n), geloest = !!zustand.geloest[n];
       const klassen = ["tuer", geloest ? "geloest" : offen ? "offen" : "zu", (n === h && !geloest) ? "heute" : ""].join(" ");
+      const schief = [-2.2, 1.4, -0.8, 2, -1.6, 0.9, 1.8, -1.2][n % 8];
+      const halt = (n === h && !geloest) ? "nadel" : (n % 3 === 0 ? "zwecke" : "tesa");
       const bild = geloest && BILDER[n] ? `<span class="bildchen" style="background-image:url('${BILDER[n]}')"></span>` : "";
       const label = geloest ? `Tür ${n}, gelöst` : offen ? `Tür ${n} öffnen` : n === 25 ? "Das letzte Kapitel, öffnet am 25. Dezember nach Tür 24" : `Tür ${n}, öffnet am ${n}. Dezember`;
-      html += `<button class="${klassen}" type="button" data-tuer="${n}" ${offen ? "" : "aria-disabled=\"true\""} aria-label="${label}">
-        ${bild}<span class="kartei-nr">Nr.</span><span class="nr">${n}</span>${!offen ? `<span class="datum">${n === 25 ? "Bonus" : `ab ${n}.12.`}</span>` : ""}${geloest ? `<span class="stempel" aria-hidden="true">GELÖST</span>` : ""}${familie["tuer-" + n] && familie["tuer-" + n].done ? `<span class="fam-punkt" title="Familienkarte gemacht"></span>` : ""}
+      html += `<button class="${klassen}" type="button" data-tuer="${n}" style="--rot:${schief}deg" ${offen ? "" : "aria-disabled=\"true\""} aria-label="${label}">
+        <span class="halt ${halt}" aria-hidden="true"></span>${geloest ? "" : `<span class="wasserzeichen" aria-hidden="true">${WOCHEN_ZEICHEN[w.nr]}</span>`}
+        ${bild}<span class="kartei-nr">Nr.</span><span class="nr">${n}</span>${!offen ? `<span class="datum">${n === 25 ? "Bonus" : `${n}. Dez.`}</span>` : `${geloest ? "" : `<span class="datum offen-text">${n === h ? "heute" : "offen"}</span>`}`}${geloest ? `<span class="stempel" aria-hidden="true">GELÖST</span>` : ""}${familie["tuer-" + n] && familie["tuer-" + n].done ? `<span class="fam-punkt" title="Familienkarte gemacht"></span>` : ""}
       </button>`;
     }
     html += `</div></section>`;
