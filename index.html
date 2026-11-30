@@ -345,6 +345,8 @@ canvas.schnee { position: absolute; inset: 0; width: 100%; height: 100%; pointer
   .tuer .nr { font-size: 38px; }
 }
 
+.vorschau-hinweis { margin: 14px 12px 0; padding: 10px 14px; background: #fbe3c4; border: 2px dashed var(--rost); color: #6e2219; font-family: var(--font-maschine); font-size: 14px; }
+@media (min-width: 760px) { .vorschau-hinweis { margin: 18px 36px 0; } }
 /* Ermittlerkarte */
 .ermittlerkarte { margin: 16px 12px 0; padding: 8px; background: #fffaf0; box-shadow: 0 6px 18px rgba(45,35,24,.25); transform: rotate(.3deg); }
 .ermittlerkarte svg { display: block; width: 100%; height: auto; }
@@ -1003,6 +1005,7 @@ function zeigeKalender() {
         </dl>
       </header>
     </div>
+    ${vorschau ? `<p class="vorschau-hinweis">Vorschau ist eingeschaltet: Auf diesem Gerät sind alle Türen offen. Ausschalten unten unter „Für Mama und Papa“.</p>` : ""}
     <section class="status">${statusZeile}${ziffernHtml()}</section>`;
 
   WOCHEN.forEach(w => {
