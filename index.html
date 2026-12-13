@@ -408,6 +408,26 @@ canvas.schnee { position: absolute; inset: 0; width: 100%; height: 100%; pointer
 .eltern .fs-box p { margin: 0; }
 .eltern .small { font-size: 15px; }
 .eltern .muted { color: var(--tinte-hell); }
+
+/* ===== Ermittlungsfotos ===== */
+.fotos h3 { color: var(--tinte); }
+.foto-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 16px 14px; margin-top: 14px; }
+.polaroid { position: relative; background: #fff; padding: 7px 7px 26px; box-shadow: 0 2px 6px rgba(45,35,24,.28); transform: rotate(var(--rot, -1.5deg)); border: 0; cursor: pointer; font: inherit; color: inherit; }
+.polaroid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #ddd; }
+.polaroid .unterschrift { position: absolute; left: 6px; right: 6px; bottom: 4px; font-family: var(--font-hand); font-size: 17px; line-height: 1.1; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.polaroid::before { content: ""; position: absolute; top: -9px; left: 50%; width: 46px; height: 16px; margin-left: -23px; background: rgba(238,230,200,.75); transform: rotate(4deg); box-shadow: 0 1px 1px rgba(0,0,0,.08); }
+.foto-upload { margin-top: 14px; display: grid; gap: 8px; }
+.foto-upload input[type=text] { padding: 8px 10px; border-radius: 6px; border: 1.5px solid var(--tinte-hell); font-size: 16px; max-width: 360px; }
+.foto-gruppe h4 { font-family: var(--font-display); font-size: 20px; margin: 18px 0 4px; }
+.leuchtkasten { position: fixed; inset: 0; z-index: 50; background: rgba(15,12,10,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; color: #f4ecdb; }
+.leuchtkasten img { max-width: 100%; max-height: calc(100vh - 150px); object-fit: contain; box-shadow: 0 6px 30px rgba(0,0,0,.6); background: #fff; padding: 6px; }
+.leuchtkasten img.blende { animation: blende .9s ease; }
+@keyframes blende { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: none; } }
+.leuchtkasten .lk-text { font-family: var(--font-hand); font-size: 22px; margin-top: 10px; text-align: center; }
+.leuchtkasten .lk-leiste { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; justify-content: center; }
+.leuchtkasten .knopf.leise { color: #f4ecdb; border-color: rgba(244,236,219,.6); }
+.leuchtkasten .lk-zu { position: absolute; top: 10px; right: 12px; background: none; border: 0; color: #f4ecdb; font-size: 34px; cursor: pointer; line-height: 1; }
+@media (prefers-reduced-motion: reduce) { .leuchtkasten img.blende { animation: none; } }
 </style>
 </head>
 <body>
@@ -904,6 +924,142 @@ function verbindeFamilie(n) {
   });
 }
 
+
+/* ===== Ermittlungsfotos: Familienfotos zu den Türen (Tabelle family_photos, nur für die Familie sichtbar) ===== */
+let fotoListe = null;          // [{id,item,caption,created_at}]
+const fotoDaten = new Map();   // id -> data-URL
+const istElternteil = () => { const m = FSY && FSY.member(); return !!(m && m.role === "parent"); };
+const fotoTuer = item => +String(item).replace("tuer-", "");
+async function fotosLaden(mitDaten, item) {
+  if (!FSY || !FSY.member()) return [];
+  if (!fotoListe) fotoListe = await sbFetch(`/rest/v1/family_photos?select=id,item,caption,created_at&app=eq.${APP_ID}&order=created_at`) || [];
+  const liste = item ? fotoListe.filter(f => f.item === item) : fotoListe;
+  if (mitDaten) {
+    const fehlen = liste.filter(f => !fotoDaten.has(f.id)).map(f => f.id);
+    for (let i = 0; i < fehlen.length; i += 6) {
+      const teil = fehlen.slice(i, i + 6);
+      const rows = await sbFetch(`/rest/v1/family_photos?select=id,data&id=in.(${teil.join(",")})`) || [];
+      rows.forEach(r => fotoDaten.set(r.id, r.data));
+    }
+  }
+  return liste.slice().sort((a, b) => fotoTuer(a.item) - fotoTuer(b.item) || (a.created_at < b.created_at ? -1 : 1));
+}
+const fotoDatum = f => new Date(f.created_at).toLocaleDateString("de-DE", { day: "numeric", month: "long" });
+function polaroid(f, i) {
+  const rot = [-2.5, 1.8, -1, 2.6, -1.8, 1.2][i % 6];
+  return `<button class="polaroid" type="button" data-foto="${f.id}" style="--rot:${rot}deg" aria-label="Foto ansehen${f.caption ? ": " + esc(f.caption) : ""}"><img src="${fotoDaten.get(f.id) || ""}" alt="${esc(f.caption || "Familienfoto")}" loading="lazy"><span class="unterschrift">${esc(f.caption || fotoDatum(f))}</span></button>`;
+}
+async function fotosTuerZeigen(n) {
+  const box = document.getElementById("fotos-tuer"); if (!box) return;
+  let liste = [];
+  try { liste = await fotosLaden(true, "tuer-" + n); } catch (e) { liste = []; }
+  if (!document.getElementById("fotos-tuer")) return;
+  const eltern = istElternteil();
+  if (!liste.length && !eltern) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="karte fotos"><h3>Ermittlungsfotos</h3>
+    ${liste.length ? `<div class="foto-raster">${liste.map(polaroid).join("")}</div>` : `<p class="leise">Noch keine Fotos zu diesem Kapitel.</p>`}
+    ${eltern ? `<div class="foto-upload"><input type="text" id="foto-text" maxlength="60" placeholder="Bildunterschrift (optional)">
+      <label class="knopf leise klein" style="justify-self:start">Fotos hinzufügen<input type="file" id="foto-datei" accept="image/*" multiple hidden></label>
+      <div id="foto-msg" class="rueckmeldung" role="status"></div></div>` : ""}
+  </div>`;
+  verbindePolaroids(box, liste);
+  const d = document.getElementById("foto-datei");
+  if (d) d.addEventListener("change", async () => {
+    const msg = document.getElementById("foto-msg"), dateien = [...d.files];
+    const text = document.getElementById("foto-text").value.trim();
+    let ok = 0;
+    for (const [i, datei] of dateien.entries()) {
+      msg.className = "rueckmeldung"; msg.textContent = `Lade Foto ${i + 1} von ${dateien.length} hoch …`;
+      try { await fotoHochladen(datei, "tuer-" + n, text); ok++; } catch (e) { msg.className = "rueckmeldung falsch"; msg.textContent = "Ein Foto ging nicht: " + e.message; }
+    }
+    fotoListe = null;
+    await fotosTuerZeigen(n);
+    const m2 = document.getElementById("foto-msg"); if (m2 && ok) m2.textContent = ok === 1 ? "Foto hinzugefügt." : `${ok} Fotos hinzugefügt.`;
+  });
+}
+function bildVerkleinern(datei, max, qualitaet) {
+  return new Promise((ok, fehler) => {
+    const url = URL.createObjectURL(datei), img = new Image();
+    img.onload = () => {
+      const f = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", qualitaet));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); fehler(new Error("Bild lässt sich nicht lesen")); };
+    img.src = url;
+  });
+}
+async function fotoHochladen(datei, item, caption) {
+  const m = FSY.member();
+  let data = await bildVerkleinern(datei, 1280, 0.78);
+  if (data.length > 560000) data = await bildVerkleinern(datei, 1100, 0.7);
+  if (data.length > 560000) data = await bildVerkleinern(datei, 900, 0.6);
+  await sbFetch("/rest/v1/family_photos", { method: "POST", headers: { Prefer: "return=minimal" },
+    body: { family_id: m.family_id, app: APP_ID, item, caption: caption || null, data } });
+}
+function verbindePolaroids(box, liste) {
+  box.querySelectorAll("[data-foto]").forEach(b => b.addEventListener("click", () => leuchtkasten(liste, liste.findIndex(f => f.id === b.dataset.foto), false)));
+}
+function leuchtkasten(liste, start, abspielen) {
+  if (!liste.length) return;
+  let i = Math.max(0, start), uhr = null;
+  const lk = document.createElement("div");
+  lk.className = "leuchtkasten"; lk.setAttribute("role", "dialog"); lk.setAttribute("aria-modal", "true"); lk.setAttribute("aria-label", "Ermittlungsfotos");
+  document.body.appendChild(lk); document.body.style.overflow = "hidden";
+  const zu = () => { clearInterval(uhr); lk.remove(); document.body.style.overflow = ""; removeEventListener("keydown", taste); };
+  const geh = d => { i = (i + d + liste.length) % liste.length; zeichne(); };
+  function zeichne() {
+    const f = liste[i], t = TUEREN[fotoTuer(f.item) - 1];
+    lk.innerHTML = `<button class="lk-zu" type="button" aria-label="Schließen">×</button>
+      <img class="blende" src="${fotoDaten.get(f.id) || ""}" alt="${esc(f.caption || "Familienfoto")}">
+      <div class="lk-text">${t ? `Tür ${t.n}: ${esc(t.titel)}` : ""}${f.caption ? ` · ${esc(f.caption)}` : ""} · ${fotoDatum(f)}</div>
+      <div class="lk-leiste">${liste.length > 1 ? `<button class="knopf leise klein" type="button" data-lk="-1">← Zurück</button>
+        <button class="knopf leise klein" type="button" data-lk="spiel">${uhr ? "Pause" : "Abspielen"}</button>
+        <button class="knopf leise klein" type="button" data-lk="1">Weiter →</button>` : ""}
+        ${istElternteil() ? `<button class="knopf leise klein" type="button" data-lk="weg">Foto entfernen</button>` : ""}</div>`;
+    lk.querySelector(".lk-zu").addEventListener("click", zu);
+    lk.querySelectorAll("[data-lk]").forEach(b => b.addEventListener("click", async () => {
+      const a = b.dataset.lk;
+      if (a === "spiel") { if (uhr) { clearInterval(uhr); uhr = null; } else uhr = setInterval(() => geh(1), 4500); zeichne(); }
+      else if (a === "weg") {
+        if (b.dataset.sicher !== "1") { b.dataset.sicher = "1"; b.textContent = "Wirklich entfernen?"; return; }
+        try {
+          await sbFetch(`/rest/v1/family_photos?id=eq.${f.id}`, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+          fotoListe = null; fotoDaten.delete(f.id); zu(); route();
+        } catch (e) { b.textContent = "Ging nicht"; }
+      }
+      else { if (uhr) { clearInterval(uhr); uhr = null; } geh(+a); }
+    }));
+  }
+  let x0 = null;
+  lk.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  lk.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { clearInterval(uhr); uhr = null; geh(dx < 0 ? 1 : -1); } });
+  lk.addEventListener("click", e => { if (e.target === lk) zu(); });
+  function taste(e) { if (e.key === "Escape") zu(); else if (e.key === "ArrowRight") geh(1); else if (e.key === "ArrowLeft") geh(-1); }
+  addEventListener("keydown", taste);
+  if (abspielen && liste.length > 1) uhr = setInterval(() => geh(1), 4500);
+  zeichne();
+}
+async function rueckblick() {
+  try { const liste = await fotosLaden(true); if (liste.length) leuchtkasten(liste, 0, true); } catch (e) {}
+}
+async function albumZeigen() {
+  const box = document.getElementById("album"); if (!box) return;
+  if (!FSY || !FSY.member()) { box.innerHTML = `<div class="leise">Fotos sind zu sehen, wenn ihr im Familienspeicher angemeldet seid.</div>`; return; }
+  let liste = [];
+  try { liste = await fotosLaden(true); } catch (e) { box.innerHTML = `<div class="leise">Die Fotos lassen sich gerade nicht laden.</div>`; return; }
+  if (!document.getElementById("album")) return;
+  if (!liste.length) { box.innerHTML = `<div class="leise">Noch keine Fotos. Mama und Papa können auf jeder Tür-Seite Fotos von euren Ausflügen hinzufügen.</div>`; return; }
+  const gruppen = {};
+  liste.forEach(f => { (gruppen[f.item] = gruppen[f.item] || []).push(f); });
+  box.innerHTML = `<button class="knopf" type="button" id="rueckblick">Rückblick abspielen</button>` +
+    Object.keys(gruppen).map(item => { const t = TUEREN[fotoTuer(item) - 1]; return `<div class="foto-gruppe"><h4>Tür ${fotoTuer(item)}${t ? ": " + esc(t.titel) : ""}</h4><div class="foto-raster">${gruppen[item].map(polaroid).join("")}</div></div>`; }).join("");
+  box.querySelectorAll("[data-foto]").forEach(b => b.addEventListener("click", () => leuchtkasten(liste, liste.findIndex(f => f.id === b.dataset.foto), false)));
+  document.getElementById("rueckblick").addEventListener("click", () => leuchtkasten(liste, 0, true));
+}
+
 /* ===== Bewegung: Schnee, Kamerafahrt, kleine Effekte ===== */
 /* Außenszenen im Winter bekommen Schnee, alle Bilder eine langsame Kamerafahrt. */
 const SCHNEE_TUEREN = [1, 3, 5, 6, 7, 11, 13, 16, 17, 19, 25];
@@ -1108,6 +1264,7 @@ function zeigeTuer(n) {
         ${befragung}${raetselKarte}
         <div id="ergebnis">${geloest ? ergebnisHtml(n) : ""}</div>
         <div id="familie-karte">${familienKarte(n)}</div>
+        <div id="fotos-tuer"></div>
       </div>
     </div>
   </article>`;
@@ -1118,6 +1275,7 @@ function zeigeTuer(n) {
   const bf = document.getElementById("befragt");
   if (bf) bf.addEventListener("change", e => { zustand.befragt[n] = e.target.checked; speichern(); });
   verbindeFamilie(n);
+  fotosTuerZeigen(n);
   bewegungAnwenden();
   if (BILDER[n] && SCHNEE_TUEREN.includes(n)) schneeStarten(ansicht.querySelector(".bildbox"), 1);
   if (geloest) { verbindeWeiter(n); return; }
@@ -1171,12 +1329,13 @@ function ergebnisHtml(n) {
   const t = TUEREN[n - 1];
   const naechsteOffen = n < TUEREN.length && istOffen(n + 1) && !zustand.geloest[n + 1];
   const ausblick = n === TUEREN.length || naechsteOffen ? "" : n === 24 ? `<p><i>Das letzte Kapitel öffnet sich am 25. Dezember.</i></p>` : `<p><i>Das nächste Kapitel wartet hinter Tür ${n + 1}, ab dem ${n + 1}. Dezember.</i></p>`;
-  const knoepfe = `<div class="weiter"><button class="knopf" type="button" id="zumkalender">Zurück zum Kalender</button>${naechsteOffen ? ` <button class="knopf leise hell" type="button" id="weiter">${n + 1 === 25 ? "Zum letzten Kapitel" : `Tür ${n + 1} nachholen`}</button>` : ""}</div>`;
+  const knoepfe = `<div class="weiter"><button class="knopf" type="button" id="zumkalender">Zurück zum Kalender</button>${n === 24 ? ` <button class="knopf leise hell" type="button" id="rueckblick24">Rückblick: eure Ermittlungsfotos</button>` : ""}${naechsteOffen ? ` <button class="knopf leise hell" type="button" id="weiter">${n + 1 === 25 ? "Zum letzten Kapitel" : `Tür ${n + 1} nachholen`}</button>` : ""}</div>`;
   return `<div class="geloest-box"><div class="siegel" aria-hidden="true">GELÖST<br>Tür ${n}</div><h3>${n === 25 ? "Fall abgeschlossen!" : n === 24 ? "Die Truhe ist offen!" : "Gelöst!"}</h3>${t.ziffer !== undefined ? `<div class="rolle-wrap" role="img" aria-label="Ziffer ${t.ziffer}"><div class="rolle" style="--z:${t.ziffer}">${[...Array(20)].map((_, i) => `<span>${i % 10}</span>`).join("")}</div></div>` : ""}<p>${esc(t.danach)}</p><p>Ins Notizbuch: <span class="beweis">${esc(t.beweis)}</span></p>${ausblick}${knoepfe}</div>`;
 }
 function verbindeWeiter(n) {
   const k = document.getElementById("zumkalender"); if (k) k.addEventListener("click", () => { location.hash = ""; });
   const b = document.getElementById("weiter"); if (b) b.addEventListener("click", () => { location.hash = "tuer-" + (n + 1); });
+  const r = document.getElementById("rueckblick24"); if (r) r.addEventListener("click", rueckblick);
 }
 
 
@@ -1277,11 +1436,14 @@ function zeigeNotizbuch() {
     <div class="verdaechtig">${personen.length ? personen.map(p => `<div class="person"><b>${esc(p.name)}</b> (${esc(p.rolle)})<span class="chip ${p.chip[0]}">${p.chip[1]}</span><br>${esc(p.notiz)}</div>`).join("") : `<div class="leise">Noch niemand. Öffne die erste Tür!</div>`}</div>
     <h3>Familienkarten</h3>
     <div>${Object.values(familie).filter(e => e.done).length} von ${Object.keys(FAMILIE).length} zusammen gemacht</div>
+    <h3>Ermittlungsfotos</h3>
+    <div id="album"><div class="leise">Fotos werden geladen …</div></div>
     <h3>Beweisstücke</h3>
     <ul>${beweise.length ? beweise.map(t => `<li>Tür ${t.n}: ${esc(t.beweis)}</li>`).join("") : `<li class="leise">Noch keine Beweise gesammelt.</li>`}</ul>
   </div>`;
   setzeNav("notizbuch");
   window.scrollTo(0, 0);
+  albumZeigen();
 }
 
 /* ===== Navigation ===== */
@@ -1315,7 +1477,7 @@ if (FSY) FSY.attach({
   btn: "knopf", btn2: "knopf leise"
 });
 familieLaden();
-document.addEventListener("visibilitychange", () => { if (!document.hidden) familieLaden(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { fotoListe = null; familieLaden(); } });
 window.addEventListener("hashchange", () => { if (location.hash.startsWith("#tuer-")) familieLaden(); });
 try { if ("serviceWorker" in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {}
 </script>
