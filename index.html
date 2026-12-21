@@ -222,6 +222,8 @@ canvas.schnee { position: absolute; inset: 0; width: 100%; height: 100%; pointer
   margin: 18px 16px 0; padding: 18px; border-radius: 8px; text-align: center;
   background: var(--nacht); color: var(--papier); position: relative; overflow: hidden;
 }
+.echter-auftrag { margin: 16px 0 4px; padding: 12px 14px; border: 2px dashed #f3dfaa; border-radius: 8px; background: rgba(243,223,170,.1); }
+.echter-auftrag b { display: block; font-family: var(--font-maschine); letter-spacing: .08em; text-transform: uppercase; color: #f3dfaa; margin-bottom: 4px; }
 .geloest-box h3 { color: #f3dfaa; font-size: 26px; }
 .geloest-box p { margin: 8px 0 0; }
 .siegel {
@@ -803,7 +805,7 @@ Mama und Papa ziehen schon ihre Jacken an. Konrad flattert aufgeregt hin und her
     raetsel: `Wo steht der Tempel von Wilhelm Deuß?`,
     typ: "wahl", optionen: ["Im Forstwald", "Im Stadtwald", "Am Hülser Berg"], loesung: ["Im Stadtwald"],
     tipp: `Der Park, den Deuß geschenkt hat, trägt die Stadt im Namen. Ihr kommt oft daran vorbei, wenn ihr zum Tennis fahrt.`,
-    beweis: "Urkunde: Meisterdetektiv von Krefeld", danach: `Richtig, der Stadtwald! Vorbei am Stadtwaldhaus und den Tennisplätzen geht es zum Deuß-Tempel. Irgendwo dort wartet die echte Truhe. Wenn ihr sie gefunden habt, dreh am Zahlenschloss die vier Ziffern aus deinem Notizbuch. Damit ist der Fall des Krefelder Seidenschlüssels gelöst. Du bist offiziell Meisterdetektiv von Krefeld!` }
+    beweis: "Urkunde: Meisterdetektiv von Krefeld", danach: `Richtig, der Stadtwald! Vorbei am Stadtwaldhaus und den Tennisplätzen geht es zum Deuß-Tempel. Irgendwo dort wartet die echte Truhe. Wenn ihr sie gefunden habt, öffne sie mit dem Schlüssel aus deinem Tresor. Damit ist der Fall des Krefelder Seidenschlüssels gelöst. Du bist offiziell Meisterdetektiv von Krefeld!` }
 ];
 
 /* Familienkarten: eine gemeinsame Sache für den Abend, passend zum Kapitel. Haken gelten für die ganze Familie. */
@@ -1330,7 +1332,7 @@ function ergebnisHtml(n) {
   const naechsteOffen = n < TUEREN.length && istOffen(n + 1) && !zustand.geloest[n + 1];
   const ausblick = n === TUEREN.length || naechsteOffen ? "" : n === 24 ? `<p><i>Das letzte Kapitel öffnet sich am 25. Dezember.</i></p>` : `<p><i>Das nächste Kapitel wartet hinter Tür ${n + 1}, ab dem ${n + 1}. Dezember.</i></p>`;
   const knoepfe = `<div class="weiter"><button class="knopf" type="button" id="zumkalender">Zurück zum Kalender</button>${n === 24 ? ` <button class="knopf leise hell" type="button" id="rueckblick24">Rückblick: eure Ermittlungsfotos</button>` : ""}${naechsteOffen ? ` <button class="knopf leise hell" type="button" id="weiter">${n + 1 === 25 ? "Zum letzten Kapitel" : `Tür ${n + 1} nachholen`}</button>` : ""}</div>`;
-  return `<div class="geloest-box"><div class="siegel" aria-hidden="true">GELÖST<br>Tür ${n}</div><h3>${n === 25 ? "Fall abgeschlossen!" : n === 24 ? "Die Truhe ist offen!" : "Gelöst!"}</h3>${t.ziffer !== undefined ? `<div class="rolle-wrap" role="img" aria-label="Ziffer ${t.ziffer}"><div class="rolle" style="--z:${t.ziffer}">${[...Array(20)].map((_, i) => `<span>${i % 10}</span>`).join("")}</div></div>` : ""}<p>${esc(t.danach)}</p><p>Ins Notizbuch: <span class="beweis">${esc(t.beweis)}</span></p>${ausblick}${knoepfe}</div>`;
+  return `<div class="geloest-box"><div class="siegel" aria-hidden="true">GELÖST<br>Tür ${n}</div><h3>${n === 25 ? "Fall abgeschlossen!" : n === 24 ? "Die Truhe ist offen!" : "Gelöst!"}</h3>${t.ziffer !== undefined ? `<div class="rolle-wrap" role="img" aria-label="Ziffer ${t.ziffer}"><div class="rolle" style="--z:${t.ziffer}">${[...Array(20)].map((_, i) => `<span>${i % 10}</span>`).join("")}</div></div>` : ""}<p>${esc(t.danach)}</p><p>Ins Notizbuch: <span class="beweis">${esc(t.beweis)}</span></p>${n === 24 ? `<div class="echter-auftrag"><b>Echter Auftrag</b>Papa hat einen kleinen Tresor für dich. Stell dort dieselben vier Ziffern ein: 1683. Was du darin findest, brauchst du morgen. Pass gut darauf auf!</div>` : ""}${ausblick}${knoepfe}</div>`;
 }
 function verbindeWeiter(n) {
   const k = document.getElementById("zumkalender"); if (k) k.addEventListener("click", () => { location.hash = ""; });
