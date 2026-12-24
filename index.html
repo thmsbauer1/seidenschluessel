@@ -793,8 +793,8 @@ Konrad flüstert dir ins Ohr: „Krah. Du schaffst das.“`,
     raetsel: `Stell das Zahlenschloss ein.`,
     typ: "code", loesung: ["1683"], tipp: `Deine Ziffern stehen im Notizbuch, in der Reihenfolge, in der du sie gefunden hast.`,
     beweis: "Die Truhe ist offen", danach: `Das Schloss springt auf! 1683 ist das Jahr, in dem 13 Krefelder Familien übers Meer fuhren. In der Truhe liegt ein uralter Brief von Weberkindern an die Kinder von heute: „Wer dies findet, kennt unsere Stadt. Frohe Weihnachten!“ Lotta lächelt. „Das ist aber noch nicht alles.“ Unter dem Brief liegt ein neuer Zettel in ihrer feinen Schrift: „Die echte Truhe steht dort, wo ein Seidenmann der Stadt einen Wald geschenkt hat. Bei seinem Tempel zwischen den Bäumen.“` },
-  { n: 25, titel: "Die echte Truhe", ort: "Erster Weihnachtstag", bonus: true,
-    text: `Erster Weihnachtstag. Die Geschenke sind ausgepackt, aber du kannst nur an eins denken: an Lottas Zettel. „Die echte Truhe steht dort, wo ein Seidenmann der Stadt einen Wald geschenkt hat. Bei seinem Tempel zwischen den Bäumen.“
+  { n: 25, titel: "Die echte Truhe", ort: "Heiligabend", bonus: true,
+    text: `Heiligabend. Der Seidenschlüssel liegt in deiner Hand, aber du kannst nur an eins denken: an Lottas Zettel. „Die echte Truhe steht dort, wo ein Seidenmann der Stadt einen Wald geschenkt hat. Bei seinem Tempel zwischen den Bäumen.“
 
 Konrad sitzt auf der Fensterbank und klopft ungeduldig mit dem Schnabel gegen die Scheibe. „Krah! Worauf wartest du?“
 
@@ -804,11 +804,11 @@ Du blätterst durch dein Notizbuch. Die Seidenbarone von der Leyen. Die Weber an
 
 Einer von ihnen hieß Wilhelm Deuß. Er hat der Stadt Land und Geld geschenkt, damit dort ein großer Park entsteht, mit Wegen, Wiesen und einem Weiher. Im Mai 1901 wurde er eingeweiht, und die Krefelder durften zum ersten Mal darin spazieren gehen. Zum Dank bekam Wilhelm Deuß später ein Denkmal, das aussieht wie ein kleiner Tempel.
 
-Mama und Papa ziehen schon ihre Jacken an. Konrad flattert aufgeregt hin und her. Jetzt musst du nur noch sagen, wohin es geht. Und vergiss dein Notizbuch nicht: Die vier Ziffern wirst du brauchen.`,
+Mama und Papa ziehen schon ihre Jacken an. Konrad flattert aufgeregt hin und her. Jetzt musst du nur noch sagen, wohin es geht. Und vergiss den Seidenschlüssel nicht!`,
     raetsel: `Wo steht der Tempel von Wilhelm Deuß?`,
     typ: "wahl", optionen: ["Im Forstwald", "Im Stadtwald", "Am Hülser Berg"], loesung: ["Im Stadtwald"],
     tipp: `Der Park, den Deuß geschenkt hat, trägt die Stadt im Namen. Ihr kommt oft daran vorbei, wenn ihr zum Tennis fahrt.`,
-    beweis: "Urkunde: Meisterdetektiv von Krefeld", danach: `Richtig, der Stadtwald! Vorbei am Stadtwaldhaus und den Tennisplätzen geht es zum Deuß-Tempel. Irgendwo dort wartet die echte Truhe. Wenn ihr sie gefunden habt, öffne sie mit dem Schlüssel aus deinem Tresor. Damit ist der Fall des Krefelder Seidenschlüssels gelöst. Du bist offiziell Meisterdetektiv von Krefeld!` }
+    beweis: "Urkunde: Meisterdetektiv von Krefeld", danach: `Richtig, der Stadtwald! Vorbei am Stadtwaldhaus und den Tennisplätzen geht es zum Deuß-Tempel. Irgendwo dort wartet die echte Truhe. Wenn ihr sie gefunden habt, öffne sie mit dem Seidenschlüssel aus der Spule. Damit ist der Fall des Krefelder Seidenschlüssels gelöst. Du bist offiziell Meisterdetektiv von Krefeld!` }
 ];
 
 /* Familienkarten: eine gemeinsame Sache für den Abend, passend zum Kapitel. Haken gelten für die ganze Familie. */
@@ -1104,7 +1104,7 @@ function heute() { const d = new Date(); return new Date(d.getFullYear(), d.getM
 function oeffnetAm(n) { return new Date(JAHR, 11, n); }
 /* Testversion: diese Türen sind schon vor ihrem Datum offen. Vor dem 1. Dezember leeren: [] */
 const PROBE_TUEREN = /github\.io$/.test(location.hostname) ? [] : [1, 2, 3, 4];
-function istOffen(n) { if (n === 25) return vorschau || (heute() >= oeffnetAm(25) && !!zustand.geloest[24]); return vorschau || PROBE_TUEREN.includes(n) || heute() >= oeffnetAm(n); }
+function istOffen(n) { if (n === 25) return vorschau || !!zustand.geloest[24]; return vorschau || PROBE_TUEREN.includes(n) || heute() >= oeffnetAm(n); }
 function heutigeTuer() {
   let letzte = 0;
   for (let n = 1; n <= TUEREN.length; n++) if (istOffen(n)) letzte = n;
@@ -1134,7 +1134,7 @@ function zeigeKalender() {
   const tageBis = Math.ceil((oeffnetAm(1) - heute()) / 86400000);
   let statusZeile;
   if (zustand.geloest[25]) statusZeile = `<p class="zeile"><b>Fall abgeschlossen.</b> Du bist offiziell Meisterdetektiv von Krefeld.</p>`;
-  else if (zustand.geloest[24] && !istOffen(25)) statusZeile = `<p class="zeile"><b>Die Truhe ist offen.</b> Das letzte Kapitel öffnet sich am 25. Dezember.</p>`;
+  else if (zustand.geloest[24] && !istOffen(25)) statusZeile = `<p class="zeile"><b>Die Truhe ist offen.</b> Das letzte Kapitel wartet schon auf dich.</p>`;
   else if (h === 0) statusZeile = `<p class="zeile">Die Ermittlung beginnt am <b>1. Dezember</b>. Noch ${tageBis} ${tageBis === 1 ? "Tag" : "Tage"}.</p>`;
   else statusZeile = `<p class="zeile"><span class="auftrag">Tagesauftrag</span> Kapitel ${h}: <b>${esc(TUEREN[h - 1].titel)}</b></p><div><button class="knopf" type="button" data-tuer="${h}">Kapitel ${h} aufschlagen</button></div>`;
   const g = zustand.geloest;
@@ -1177,7 +1177,7 @@ function zeigeKalender() {
       const schief = [-2.2, 1.4, -0.8, 2, -1.6, 0.9, 1.8, -1.2][n % 8];
       const halt = (n === h && !geloest) ? "nadel" : (n % 3 === 0 ? "zwecke" : "tesa");
       const bild = geloest && BILDER[n] ? `<span class="bildchen" style="background-image:url('${BILDER[n]}')"></span>` : "";
-      const label = geloest ? `Tür ${n}, gelöst` : offen ? `Tür ${n} öffnen` : n === 25 ? "Das letzte Kapitel, öffnet am 25. Dezember nach Tür 24" : `Tür ${n}, öffnet am ${n}. Dezember`;
+      const label = geloest ? `Tür ${n}, gelöst` : offen ? `Tür ${n} öffnen` : n === 25 ? "Das letzte Kapitel, öffnet sich nach Tür 24" : `Tür ${n}, öffnet am ${n}. Dezember`;
       html += `<button class="${klassen}" type="button" data-tuer="${n}" style="--rot:${schief}deg" ${offen ? "" : "aria-disabled=\"true\""} aria-label="${label}">
         <span class="halt ${halt}" aria-hidden="true"></span>${geloest ? "" : `<span class="wasserzeichen" aria-hidden="true">${WOCHEN_ZEICHEN[w.nr]}</span>`}
         ${bild}<span class="kartei-nr">Nr.</span><span class="nr">${n}</span>${!offen ? `<span class="datum">${n === 25 ? "Bonus" : `${n}. Dez.`}</span>` : `${geloest ? "" : `<span class="datum offen-text">${n === h ? "heute" : "offen"}</span>`}`}${geloest ? `<span class="stempel" aria-hidden="true">GELÖST</span>` : ""}${familie["tuer-" + n] && familie["tuer-" + n].done ? `<span class="fam-punkt" title="Familienkarte gemacht"></span>` : ""}
@@ -1208,7 +1208,7 @@ function zeigeKalender() {
     if (istOffen(n)) {
       if (bewegung() && !b.classList.contains("aufgehen")) { b.classList.add("aufgehen"); setTimeout(() => { location.hash = "tuer-" + n; }, 430); }
       else location.hash = "tuer-" + n;
-    } else { let m = document.getElementById("zu-msg"); if (!m) { m = document.createElement("p"); m.id = "zu-msg"; m.className = "rueckmeldung"; m.setAttribute("role", "status"); document.querySelector(".status").appendChild(m); } m.textContent = n === 25 ? "Das letzte Kapitel öffnet sich am 25. Dezember, wenn die Truhe in Tür 24 offen ist." : `Tür ${n} öffnet erst am ${n}. Dezember. Zum Ausprobieren: ganz unten „Für Mama und Papa“.`; b.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches && b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(0)" }], { duration: 250 }); }
+    } else { let m = document.getElementById("zu-msg"); if (!m) { m = document.createElement("p"); m.id = "zu-msg"; m.className = "rueckmeldung"; m.setAttribute("role", "status"); document.querySelector(".status").appendChild(m); } m.textContent = n === 25 ? "Das letzte Kapitel öffnet sich, sobald die Truhe in Tür 24 offen ist." : `Tür ${n} öffnet erst am ${n}. Dezember. Zum Ausprobieren: ganz unten „Für Mama und Papa“.`; b.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches && b.animate([{ transform: "translateX(0)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(0)" }], { duration: 250 }); }
   }));
   document.getElementById("eltern-details").addEventListener("toggle", e => { elternUI.offen = e.target.open; });
   const pinOk = document.getElementById("pin-ok");
@@ -1333,9 +1333,9 @@ function zeigeTuer(n) {
 function ergebnisHtml(n) {
   const t = TUEREN[n - 1];
   const naechsteOffen = n < TUEREN.length && istOffen(n + 1) && !zustand.geloest[n + 1];
-  const ausblick = n === TUEREN.length || naechsteOffen ? "" : n === 24 ? `<p><i>Das letzte Kapitel öffnet sich am 25. Dezember.</i></p>` : `<p><i>Das nächste Kapitel wartet hinter Tür ${n + 1}, ab dem ${n + 1}. Dezember.</i></p>`;
+  const ausblick = n === TUEREN.length || naechsteOffen ? "" : n === 24 ? `<p><i>Das letzte Kapitel wartet schon auf dich.</i></p>` : `<p><i>Das nächste Kapitel wartet hinter Tür ${n + 1}, ab dem ${n + 1}. Dezember.</i></p>`;
   const knoepfe = `<div class="weiter"><button class="knopf" type="button" id="zumkalender">Zurück zum Kalender</button>${n === 24 ? ` <button class="knopf leise hell" type="button" id="rueckblick24">Rückblick: eure Ermittlungsfotos</button>` : ""}${naechsteOffen ? ` <button class="knopf leise hell" type="button" id="weiter">${n + 1 === 25 ? "Zum letzten Kapitel" : `Tür ${n + 1} nachholen`}</button>` : ""}</div>`;
-  return `<div class="geloest-box"><div class="siegel" aria-hidden="true">GELÖST<br>Tür ${n}</div><h3>${n === 25 ? "Fall abgeschlossen!" : n === 24 ? "Die Truhe ist offen!" : "Gelöst!"}</h3>${t.ziffer !== undefined ? `<div class="rolle-wrap" role="img" aria-label="Ziffer ${t.ziffer}"><div class="rolle" style="--z:${t.ziffer}">${[...Array(20)].map((_, i) => `<span>${i % 10}</span>`).join("")}</div></div>` : ""}<p>${esc(t.danach)}</p><p>Ins Notizbuch: <span class="beweis">${esc(t.beweis)}</span></p>${n === 24 ? `<p class="aha"><b>Ist es dir aufgefallen?</b> Die Lösung stand die ganze Zeit auf deiner Akte: Akte Nr. 1683. Ein guter Detektiv sieht auch das, was direkt vor seiner Nase liegt. <span>– Lotta</span></p>` : ""}${n === 24 ? `<div class="echter-auftrag"><b>Echter Auftrag</b>Papa hat einen kleinen Tresor für dich. Stell dort dieselben vier Ziffern ein: 1683. Was du darin findest, brauchst du morgen. Pass gut darauf auf!</div>` : ""}${ausblick}${knoepfe}</div>`;
+  return `<div class="geloest-box"><div class="siegel" aria-hidden="true">GELÖST<br>Tür ${n}</div><h3>${n === 25 ? "Fall abgeschlossen!" : n === 24 ? "Die Truhe ist offen!" : "Gelöst!"}</h3>${t.ziffer !== undefined ? `<div class="rolle-wrap" role="img" aria-label="Ziffer ${t.ziffer}"><div class="rolle" style="--z:${t.ziffer}">${[...Array(20)].map((_, i) => `<span>${i % 10}</span>`).join("")}</div></div>` : ""}<p>${esc(t.danach)}</p><p>Ins Notizbuch: <span class="beweis">${esc(t.beweis)}</span></p>${n === 24 ? `<p class="aha"><b>Ist es dir aufgefallen?</b> Die Lösung stand die ganze Zeit auf deiner Akte: Akte Nr. 1683. Ein guter Detektiv sieht auch das, was direkt vor seiner Nase liegt. <span>– Lotta</span></p>` : ""}${n === 24 ? `<div class="echter-auftrag"><b>Echter Auftrag</b>Papa hat einen kleinen Tresor für dich. Stell dort dieselben vier Ziffern ein: 1683. Was du darin findest, brauchst du heute noch. Pass gut darauf auf!</div>` : ""}${ausblick}${knoepfe}</div>`;
 }
 function verbindeWeiter(n) {
   const k = document.getElementById("zumkalender"); if (k) k.addEventListener("click", () => { location.hash = ""; });
