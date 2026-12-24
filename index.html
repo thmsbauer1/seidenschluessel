@@ -222,6 +222,9 @@ canvas.schnee { position: absolute; inset: 0; width: 100%; height: 100%; pointer
   margin: 18px 16px 0; padding: 18px; border-radius: 8px; text-align: center;
   background: var(--nacht); color: var(--papier); position: relative; overflow: hidden;
 }
+.aha { margin: 14px 0 0; font-family: var(--font-hand); font-size: 22px; line-height: 1.3; color: #f3dfaa; }
+.aha b { font-weight: 700; }
+.aha span { white-space: nowrap; }
 .echter-auftrag { margin: 16px 0 4px; padding: 12px 14px; border: 2px dashed #f3dfaa; border-radius: 8px; background: rgba(243,223,170,.1); }
 .echter-auftrag b { display: block; font-family: var(--font-maschine); letter-spacing: .08em; text-transform: uppercase; color: #f3dfaa; margin-bottom: 4px; }
 .geloest-box h3 { color: #f3dfaa; font-size: 26px; }
@@ -1332,7 +1335,7 @@ function ergebnisHtml(n) {
   const naechsteOffen = n < TUEREN.length && istOffen(n + 1) && !zustand.geloest[n + 1];
   const ausblick = n === TUEREN.length || naechsteOffen ? "" : n === 24 ? `<p><i>Das letzte Kapitel öffnet sich am 25. Dezember.</i></p>` : `<p><i>Das nächste Kapitel wartet hinter Tür ${n + 1}, ab dem ${n + 1}. Dezember.</i></p>`;
   const knoepfe = `<div class="weiter"><button class="knopf" type="button" id="zumkalender">Zurück zum Kalender</button>${n === 24 ? ` <button class="knopf leise hell" type="button" id="rueckblick24">Rückblick: eure Ermittlungsfotos</button>` : ""}${naechsteOffen ? ` <button class="knopf leise hell" type="button" id="weiter">${n + 1 === 25 ? "Zum letzten Kapitel" : `Tür ${n + 1} nachholen`}</button>` : ""}</div>`;
-  return `<div class="geloest-box"><div class="siegel" aria-hidden="true">GELÖST<br>Tür ${n}</div><h3>${n === 25 ? "Fall abgeschlossen!" : n === 24 ? "Die Truhe ist offen!" : "Gelöst!"}</h3>${t.ziffer !== undefined ? `<div class="rolle-wrap" role="img" aria-label="Ziffer ${t.ziffer}"><div class="rolle" style="--z:${t.ziffer}">${[...Array(20)].map((_, i) => `<span>${i % 10}</span>`).join("")}</div></div>` : ""}<p>${esc(t.danach)}</p><p>Ins Notizbuch: <span class="beweis">${esc(t.beweis)}</span></p>${n === 24 ? `<div class="echter-auftrag"><b>Echter Auftrag</b>Papa hat einen kleinen Tresor für dich. Stell dort dieselben vier Ziffern ein: 1683. Was du darin findest, brauchst du morgen. Pass gut darauf auf!</div>` : ""}${ausblick}${knoepfe}</div>`;
+  return `<div class="geloest-box"><div class="siegel" aria-hidden="true">GELÖST<br>Tür ${n}</div><h3>${n === 25 ? "Fall abgeschlossen!" : n === 24 ? "Die Truhe ist offen!" : "Gelöst!"}</h3>${t.ziffer !== undefined ? `<div class="rolle-wrap" role="img" aria-label="Ziffer ${t.ziffer}"><div class="rolle" style="--z:${t.ziffer}">${[...Array(20)].map((_, i) => `<span>${i % 10}</span>`).join("")}</div></div>` : ""}<p>${esc(t.danach)}</p><p>Ins Notizbuch: <span class="beweis">${esc(t.beweis)}</span></p>${n === 24 ? `<p class="aha"><b>Ist es dir aufgefallen?</b> Die Lösung stand die ganze Zeit auf deiner Akte: Akte Nr. 1683. Ein guter Detektiv sieht auch das, was direkt vor seiner Nase liegt. <span>– Lotta</span></p>` : ""}${n === 24 ? `<div class="echter-auftrag"><b>Echter Auftrag</b>Papa hat einen kleinen Tresor für dich. Stell dort dieselben vier Ziffern ein: 1683. Was du darin findest, brauchst du morgen. Pass gut darauf auf!</div>` : ""}${ausblick}${knoepfe}</div>`;
 }
 function verbindeWeiter(n) {
   const k = document.getElementById("zumkalender"); if (k) k.addEventListener("click", () => { location.hash = ""; });
